@@ -1,0 +1,1482 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23151520'/%3E%3C/svg%3E"
+    />
+    <title>Shouldn't You Be Working? (Club Edition) – Silvio Lorusso, 2026</title>
+    <meta name="Author" content="Silvio Lorusso">
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #000000;
+        --fg: #ffffff;
+        --panel-focus-ring: rgba(200, 170, 255, 0.55);
+        --panel-focus-ring-strong: rgba(230, 210, 255, 0.75);
+        --panel-btn-bg: #2d2d32;
+        --panel-btn-bg-hover: #3a3a40;
+        --panel-btn-bg-disabled: #222226;
+        --panel-btn-border: rgba(255, 255, 255, 0.14);
+        --panel-btn-border-hover: rgba(255, 255, 255, 0.26);
+        --input-toggle-track: #252528;
+        --input-toggle-border: rgba(255, 255, 255, 0.12);
+        --input-toggle-active-bg: #3d3d44;
+        --input-toggle-active-ring: rgba(255, 255, 255, 0.2);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        font-family: system-ui, sans-serif;
+        background: #000;
+        color: var(--fg);
+      }
+
+      main {
+        position: relative;
+        width: 100vw;
+        height: 100dvh;
+      }
+
+      .stage {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform-origin: center center;
+        width: min(96vw, 1000px);
+        max-height: min(42vh, 420px);
+        display: flex;
+        justify-content: center;
+      }
+
+      .stage svg {
+        width: 100%;
+        height: auto;
+        max-height: min(42vh, 420px);
+        display: block;
+        overflow: visible;
+      }
+
+      .stage svg path {
+        fill: #fff !important;
+      }
+
+      .panel,
+      .detail {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0.75rem;
+        width: 100%;
+        max-width: 100%;
+        margin: 0;
+        transform: none;
+        z-index: 20;
+      }
+
+      .detail {
+        --detail-pad-x: max(1rem, env(safe-area-inset-left, 0px));
+        --detail-pad-x-right: max(1rem, env(safe-area-inset-right, 0px));
+        --detail-pad-t: max(0.75rem, env(safe-area-inset-top, 0px));
+        --detail-pad-b: max(0.85rem, env(safe-area-inset-bottom, 0px));
+        --detail-panel-row-gap: 1.5rem;
+        opacity: 0;
+        pointer-events: none;
+        transform: translateY(calc(100% + 0.5rem));
+        transition: opacity 0.18s ease, transform 0.18s ease;
+        padding: var(--detail-pad-t) var(--detail-pad-x-right) var(--detail-pad-b) var(--detail-pad-x);
+        box-sizing: border-box;
+      }
+
+      .detail button:not(.input-mode-btn) {
+        margin: 0;
+        font: inherit;
+        line-height: 1.2;
+        padding: 0.3rem 0.3rem;
+        border-radius: 0;
+        border: 1px solid var(--panel-btn-border);
+        background: var(--panel-btn-bg);
+        color: var(--fg);
+        cursor: pointer;
+        transition:
+          border-color 0.14s ease,
+          background 0.14s ease,
+          opacity 0.14s ease;
+      }
+
+      .detail button:not(.input-mode-btn):not(:disabled):hover {
+        border-color: var(--panel-btn-border-hover);
+        background: var(--panel-btn-bg-hover);
+      }
+
+      .detail button:not(.input-mode-btn):disabled {
+        opacity: 0.42;
+        cursor: not-allowed;
+        border-color: rgba(255, 255, 255, 0.1);
+        background: var(--panel-btn-bg-disabled);
+      }
+
+      .detail button:not(.input-mode-btn):focus {
+        outline: none;
+      }
+
+      .detail button:not(.input-mode-btn):focus-visible {
+        outline: 2px solid var(--panel-focus-ring);
+        outline-offset: 2px;
+      }
+
+      .detail-pin-row {
+        margin-bottom: var(--detail-panel-row-gap);
+      }
+
+      #btnPinPanel {
+        backdrop-filter: blur(6px);
+      }
+
+      body.show-detail .detail,
+      body.pinned-detail .detail,
+      .detail:hover {
+        opacity: 1;
+        pointer-events: auto;
+        transform: translateY(0);
+      }
+
+      .panel-row {
+        margin: var(--detail-panel-row-gap) 0;
+      }
+
+      .detail > .panel-row:first-of-type {
+        margin-top: 0;
+      }
+
+      .panel-row-flex {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        gap: 1.25rem 1.75rem;
+      }
+
+      .panel-row-flex .control-group {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.35rem;
+      }
+
+      .panel-row-flex > .control-group:not(.opacity-from-group) select {
+        min-width: 12rem;
+        max-width: min(52vw, 22rem);
+      }
+
+      .opacity-from-group {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+        max-width: min(92vw, 30rem);
+        width: 100%;
+        align-items: stretch;
+      }
+
+      .opacity-row {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        gap: 0.65rem;
+        width: 100%;
+      }
+
+      .opacity-main {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.2rem;
+      }
+
+      .opacity-main-title {
+        font-weight: 500;
+      }
+
+      .opacity-main #opacityMetric {
+        width: 100%;
+      }
+
+      .opacity-intensity-main {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.45rem 0.6rem;
+      }
+
+      .opacity-intensity-main label {
+        flex: 0 0 auto;
+      }
+
+      .opacity-intensity-main #opacityIntensitySlider {
+        flex: 1;
+        min-width: 5rem;
+      }
+
+      .opacity-row .live-readout {
+        flex: 0 0 auto;
+        min-width: 2.75rem;
+        text-align: right;
+      }
+
+      .live-readout {
+        flex: 0 0 auto;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        opacity: 0.88;
+        color: rgba(255, 255, 255, 0.82);
+      }
+
+      .detail,
+      .detail * {
+        font-family: system-ui, sans-serif;
+        font-size: 12px;
+      }
+
+      #diag {
+        white-space: pre-wrap;
+      }
+
+      .input-mode-toggle {
+        display: inline-flex;
+        align-items: stretch;
+        vertical-align: middle;
+        padding: 1px;
+        gap: 1px;
+        border-radius: 0;
+        background: var(--input-toggle-track);
+        border: 1px solid var(--input-toggle-border);
+        box-shadow: none;
+      }
+
+      .input-mode-btn {
+        appearance: none;
+        margin: 0;
+        border: 1px solid var(--panel-btn-border);
+        background: var(--panel-btn-bg);
+        color: rgba(255, 255, 255, 0.78);
+        font: inherit;
+        line-height: 1.2;
+        padding: 0.1em 0.38em;
+        border-radius: 0;
+        cursor: pointer;
+        transition:
+          background 0.16s ease,
+          color 0.16s ease,
+          border-color 0.16s ease,
+          box-shadow 0.16s ease,
+          transform 0.12s ease;
+      }
+
+      .input-mode-btn:hover {
+        background: var(--panel-btn-bg-hover);
+        color: var(--fg);
+      }
+
+      .input-mode-btn:active {
+        transform: scale(0.98);
+      }
+
+      .input-mode-btn[aria-pressed="false"] {
+        opacity: 1;
+      }
+
+      .input-mode-btn[aria-pressed="true"] {
+        background: var(--input-toggle-active-bg);
+        color: var(--fg);
+        border-color: var(--input-toggle-active-ring);
+        box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35) inset;
+      }
+
+      .input-mode-btn:focus {
+        outline: none;
+      }
+
+      .input-mode-btn:focus-visible {
+        outline: 2px solid var(--panel-focus-ring);
+        outline-offset: 2px;
+      }
+
+      .input-mode-btn[aria-pressed="true"]:focus-visible {
+        outline-color: var(--panel-focus-ring-strong);
+      }
+
+      .input-mode-toggle + #btnStop {
+        margin-left: 0.65rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="stage" id="artStage" aria-hidden="true"></div>
+
+      <div class="panel detail" role="region" aria-label="Commands and diagnostics">
+        <div class="detail-pin-row">
+          <button type="button" id="btnPinPanel" aria-pressed="false">Pin panel</button>
+        </div>
+        <div class="panel-row">
+          <label for="micSelect">Input</label>
+          <select id="micSelect" aria-label="Microphone"></select>
+          <button type="button" id="btnRefreshMics">Refresh list</button>
+          <button type="button" id="btnDiagnose">Diagnose mics</button>
+        </div>
+
+        <div class="panel-row">
+          <span class="input-mode-toggle" role="group" aria-label="Audio input for animation">
+            <button type="button" id="btnStart" class="input-mode-btn" aria-pressed="true">Use microphone</button>
+            <button type="button" id="btnUseMp3" class="input-mode-btn" aria-pressed="false">Use mp3</button>
+          </span>
+          <button type="button" id="btnStop" disabled>Stop</button>
+        </div>
+
+        <div class="panel-row panel-row-flex">
+          <div class="control-group">
+            <label for="animationStyle">Animation Style</label>
+            <select id="animationStyle" aria-label="Animation style">
+              <option value="questionMark">Question Mark</option>
+              <option value="dropShadow">Ghost Glow</option>
+            </select>
+          </div>
+          <div class="control-group opacity-from-group">
+            <div class="opacity-row">
+              <div class="opacity-main">
+                <span class="opacity-main-title">Drive from</span>
+              </div>
+              <span class="live-readout" id="opacityAppliedLive" title="Applied strength (opacity or glow)">—</span>
+            </div>
+            <div class="opacity-row">
+              <div class="opacity-main">
+                <select id="opacityMetric" aria-label="Audio metric for animation">
+                  <option value="level">Level (overall loudness, RMS)</option>
+                  <option value="peak">Peak (instant max amplitude)</option>
+                  <option value="bass">Bass (low-frequency energy)</option>
+                  <option value="centroid">Centroid (brightness, spectral center)</option>
+                  <option value="flux">Flux (how fast the spectrum changes)</option>
+                </select>
+              </div>
+              <span class="live-readout" id="opacityDriverLive" title="Smoothed 0–100 for selected metric">—</span>
+            </div>
+            <div class="opacity-row">
+              <div class="opacity-main opacity-intensity-main">
+                <label for="opacityIntensitySlider">Intensity</label>
+                <input
+                  type="range"
+                  id="opacityIntensitySlider"
+                  min="0"
+                  max="200"
+                  value="100"
+                  step="1"
+                  aria-label="Animation response intensity (0 to 200 percent)"
+                />
+              </div>
+              <span class="live-readout" id="opacityIntensityValue">100%</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-row">
+          <span>SVG</span>
+          <button type="button" id="btnScaleUp" title="Larger">Scale +</button>
+          <button type="button" id="btnScaleDown" title="Smaller">Scale −</button>
+          <button type="button" id="btnMoveUp" title="Move up">↑</button>
+          <button type="button" id="btnMoveDown" title="Move down">↓</button>
+          <button type="button" id="btnMoveLeft" title="Move left">←</button>
+          <button type="button" id="btnMoveRight" title="Move right">→</button>
+          <button type="button" id="btnLayoutReset" title="Reset position and scale">Reset layout</button>
+        </div>
+
+        <div class="panel-row" id="status" role="status"></div>
+        <pre class="panel-row" id="diag" hidden></pre>
+      </div>
+    </main>
+
+    <script>
+      (function () {
+        const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
+
+        const btnStart = document.getElementById("btnStart");
+        const btnUseMp3 = document.getElementById("btnUseMp3");
+        const btnStop = document.getElementById("btnStop");
+        const btnPinPanel = document.getElementById("btnPinPanel");
+        const btnRefreshMics = document.getElementById("btnRefreshMics");
+        const btnDiagnose = document.getElementById("btnDiagnose");
+        const micSelect = document.getElementById("micSelect");
+        const animationStyleSelect = document.getElementById("animationStyle");
+        const opacityMetricSelect = document.getElementById("opacityMetric");
+        const opacityIntensitySlider = document.getElementById("opacityIntensitySlider");
+        const opacityIntensityValue = document.getElementById("opacityIntensityValue");
+        const opacityAppliedLive = document.getElementById("opacityAppliedLive");
+        const opacityDriverLive = document.getElementById("opacityDriverLive");
+        const statusEl = document.getElementById("status");
+        const diagEl = document.getElementById("diag");
+        const artStage = document.getElementById("artStage");
+        const detailPanel = document.querySelector(".detail");
+        const btnScaleUp = document.getElementById("btnScaleUp");
+        const btnScaleDown = document.getElementById("btnScaleDown");
+        const btnMoveUp = document.getElementById("btnMoveUp");
+        const btnMoveDown = document.getElementById("btnMoveDown");
+        const btnMoveLeft = document.getElementById("btnMoveLeft");
+        const btnMoveRight = document.getElementById("btnMoveRight");
+        const btnLayoutReset = document.getElementById("btnLayoutReset");
+
+        let stageOffsetX = 0;
+        let stageOffsetY = 0;
+        let stageScale = 1;
+        const STAGE_MOVE_STEP = 5;
+        const STAGE_SCALE_STEP = 0.04;
+        const STAGE_SCALE_MIN = 0.35;
+        const STAGE_SCALE_MAX = 3.5;
+
+        function applyStageTransform() {
+          artStage.style.transform =
+            "translate(calc(-50% + " +
+            stageOffsetX +
+            "px), calc(-50% + " +
+            stageOffsetY +
+            "px)) scale(" +
+            stageScale.toFixed(3) +
+            ")";
+        }
+
+        /** Which style from ANIMATION_STYLES is active */
+        let activeAnimationStyle = "questionMark";
+        /** Drives Question Mark opacity: level | peak | bass | centroid | flux */
+        let opacityMetric = "level";
+        /** 0–2 = 0–200% on slider; multiplies curve before clamp (100% = prior default). */
+        let opacityIntensity = 1;
+
+        let animTarget = null;
+        let fullSvgTarget = null;
+        let fullTextPaths = [];
+
+        /** One context for mic + mp3: we suspend on Stop instead of close() to avoid multi‑second audio-thread stalls when restarting. */
+        let audioContext = null;
+        let analyser = null;
+        let freqData = null;
+        let timeData = null;
+        let stream = null;
+        let micSourceNode = null;
+        let mp3DecodedBuffer = null;
+        let mp3DecodePromise = null;
+        /** One-shot node per MP3 run; recreated each Start so we never fight HTMLMediaElement + close() latency. */
+        let mp3BufferSource = null;
+        let activeAudioSource = "none";
+        /** Selected input when idle or after Stop: "mic" | "mp3". Mutually exclusive in the UI. */
+        let inputMode = "mic";
+        let audioInputActionLock = false;
+        let raf = 0;
+
+        let smoothRms = 0;
+        let smoothBass = 0;
+        let smoothPeak = 0;
+        let smoothCentroid = 0;
+        let smoothFlux = 0;
+        let isDetailPinned = true;
+        let prevFreqData = null;
+
+        function setStatus(msg) {
+          statusEl.textContent = msg || "";
+        }
+
+        function updateInputButtonsUI() {
+          btnStart.setAttribute("aria-pressed", inputMode === "mic" ? "true" : "false");
+          btnUseMp3.setAttribute("aria-pressed", inputMode === "mp3" ? "true" : "false");
+        }
+
+        function pause(ms) {
+          return new Promise(function (resolve) {
+            setTimeout(resolve, ms);
+          });
+        }
+
+        function isLikelyChromium() {
+          const ua = navigator.userAgent || "";
+          return /Chrom(e|ium)/i.test(ua) && !/Edg/i.test(ua) && !/OPR/i.test(ua);
+        }
+
+        async function listAudioInputs() {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) {
+            return [];
+          }
+          const all = await navigator.mediaDevices.enumerateDevices();
+          return all.filter(function (d) {
+            return d.kind === "audioinput";
+          });
+        }
+
+        async function refreshMicList() {
+          setStatus("");
+          micSelect.innerHTML = "";
+          const optDefault = document.createElement("option");
+          optDefault.value = "";
+          optDefault.textContent = "System default";
+          micSelect.appendChild(optDefault);
+
+          try {
+            const inputs = await listAudioInputs();
+            if (inputs.length === 0) {
+              setStatus(
+                isLikelyChromium()
+                  ? "Chrome lists 0 microphones — it is not connected to any capture device (PipeWire/Pulse/portal or the Chrome package). Try Diagnose mics, then a native .deb/.rpm Chrome build or Firefox; Snap/Flatpak often needs separate mic permission."
+                  : "The browser sees no microphones. Check OS sound input settings (PipeWire/PulseAudio on Linux), plug in or connect a mic, then use Refresh list."
+              );
+              return;
+            }
+            inputs.forEach(function (d, i) {
+              const opt = document.createElement("option");
+              opt.value = d.deviceId;
+              opt.textContent = d.label && d.label.trim() ? d.label : "Microphone " + (i + 1);
+              micSelect.appendChild(opt);
+            });
+          } catch (err) {
+            console.error(err);
+            setStatus("Could not list devices: " + (err && err.message ? err.message : String(err)));
+          }
+        }
+
+        function rankForFallback(deviceId) {
+          const id = deviceId || "";
+          if (id === "default") return 2;
+          if (id === "communications") return 1;
+          return 0;
+        }
+
+        function sortInputsForFallback(inputs) {
+          return inputs.slice().sort(function (a, b) {
+            const ra = rankForFallback(a.deviceId);
+            const rb = rankForFallback(b.deviceId);
+            if (ra !== rb) return ra - rb;
+            return (a.label || "").localeCompare(b.label || "");
+          });
+        }
+
+        async function openMicrophoneStream() {
+          const selectedId = micSelect.value;
+          const withProcessing = {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+          };
+
+          function constraintAttempts(forDeviceId) {
+            const fid = forDeviceId || "";
+            if (!fid) {
+              return [
+                function () {
+                  return { audio: true };
+                },
+                function () {
+                  return { audio: Object.assign({}, withProcessing) };
+                },
+              ];
+            }
+            return [
+              function () {
+                return { audio: { deviceId: { ideal: fid } } };
+              },
+              function () {
+                return { audio: { deviceId: { exact: fid } } };
+              },
+              function () {
+                return { audio: Object.assign({ deviceId: { ideal: fid } }, withProcessing) };
+              },
+            ];
+          }
+
+          let lastErr = null;
+
+          async function tryDevice(forDeviceId) {
+            const attempts = constraintAttempts(forDeviceId);
+            for (let i = 0; i < attempts.length; i++) {
+              try {
+                return await navigator.mediaDevices.getUserMedia(attempts[i]());
+              } catch (e) {
+                lastErr = e;
+              }
+            }
+            return null;
+          }
+
+          let stream = await tryDevice(selectedId);
+          if (stream) return stream;
+
+          const inputs = await listAudioInputs();
+          const sorted = sortInputsForFallback(inputs);
+          const tried = Object.create(null);
+          if (selectedId) tried[selectedId] = true;
+
+          for (let j = 0; j < sorted.length; j++) {
+            const id = sorted[j].deviceId;
+            if (!id || tried[id]) continue;
+            tried[id] = true;
+            stream = await tryDevice(id);
+            if (stream) return stream;
+          }
+
+          if (selectedId) {
+            stream = await tryDevice("");
+            if (stream) return stream;
+          }
+
+          throw lastErr;
+        }
+
+        function micErrorMessage(err) {
+          const name = err && err.name ? err.name : "";
+          const msg = err && err.message ? err.message : String(err);
+          if (name === "NotFoundError" || /not found/i.test(msg)) {
+            if (isLikelyChromium()) {
+              return (
+                "Chrome could not open a microphone. If Diagnose shows audioinput devices: 0, the browser is not wired to any OS capture source (common with Snap/Flatpak or a broken PipeWire/Pulse bridge). Use Firefox for this page, or install native Chrome/Chromium from your distro, then recheck Settings → Privacy → Microphone."
+              );
+            }
+            return (
+              "No microphone opened. Check OS input settings and this site’s microphone permission, then use Diagnose mics for details."
+            );
+          }
+          if (name === "NotAllowedError" || name === "SecurityError") {
+            return "Microphone access was blocked. Allow the mic for this site in the browser address bar or site settings, then try again.";
+          }
+          if (name === "NotReadableError" || name === "AbortError") {
+            return "The microphone could not be opened (it may be in use by another app). Close other apps using the mic and try again. Details: " + msg;
+          }
+          return msg;
+        }
+
+        async function diagnoseMics() {
+          if (stream) {
+            setStatus("Stop the visualization first, then run Diagnose mics.");
+            return;
+          }
+
+          setStatus("");
+          diagEl.hidden = false;
+          diagEl.textContent = "Running…";
+
+          const lines = [];
+          lines.push("secureContext: " + (window.isSecureContext ? "yes" : "no"));
+          lines.push("origin: " + String(location.origin || ""));
+
+          try {
+            const perm = await navigator.permissions.query({ name: "microphone" });
+            lines.push("Permission microphone: " + perm.state);
+          } catch (e) {
+            lines.push("Permission microphone: (query unsupported) " + (e && e.message ? e.message : String(e)));
+          }
+
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            lines.push("getUserMedia: not available");
+            diagEl.textContent = lines.join("\n");
+            return;
+          }
+
+          let allDevices = [];
+          try {
+            allDevices = await navigator.mediaDevices.enumerateDevices();
+          } catch (e) {
+            lines.push("enumerateDevices failed: " + (e && e.name ? e.name : "") + " — " + (e && e.message ? e.message : String(e)));
+            diagEl.textContent = lines.join("\n");
+            return;
+          }
+
+          const kindCount = {};
+          for (let di = 0; di < allDevices.length; di++) {
+            const k = allDevices[di].kind || "unknown";
+            kindCount[k] = (kindCount[k] || 0) + 1;
+          }
+          lines.push("enumerateDevices total: " + allDevices.length);
+          lines.push(
+            "by kind — audioinput: " +
+              (kindCount.audioinput || 0) +
+              ", videoinput: " +
+              (kindCount.videoinput || 0) +
+              ", audiooutput: " +
+              (kindCount.audiooutput || 0)
+          );
+
+          const inputs = allDevices.filter(function (d) {
+            return d.kind === "audioinput";
+          });
+          lines.push("audioinput devices: " + inputs.length);
+
+          const withP = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+
+          async function snap(label, constraints) {
+            try {
+              const s = await navigator.mediaDevices.getUserMedia(constraints);
+              s.getTracks().forEach(function (t) {
+                t.stop();
+              });
+              lines.push("OK   " + label);
+            } catch (e) {
+              lines.push(
+                "FAIL " + label + " — " + (e && e.name ? e.name : "Error") + ": " + (e && e.message ? e.message : String(e))
+              );
+            }
+            await pause(40);
+          }
+
+          await snap("default · { audio: true }", { audio: true });
+          await snap("default · processing only", { audio: Object.assign({}, withP) });
+
+          for (let i = 0; i < inputs.length; i++) {
+            const d = inputs[i];
+            const short = (d.label || "id:" + String(d.deviceId).slice(0, 10)).slice(0, 56);
+            await snap(short + " · ideal", { audio: { deviceId: { ideal: d.deviceId } } });
+            await snap(short + " · exact", { audio: { deviceId: { exact: d.deviceId } } });
+            await snap(short + " · ideal+processing", {
+              audio: Object.assign({ deviceId: { ideal: d.deviceId } }, withP),
+            });
+          }
+
+          let inputsRescan = [];
+          try {
+            inputsRescan = (await navigator.mediaDevices.enumerateDevices()).filter(function (d) {
+              return d.kind === "audioinput";
+            });
+          } catch (e) {
+            lines.push("re-scan audioinput: (failed) " + (e && e.message ? e.message : String(e)));
+            inputsRescan = [];
+          }
+          lines.push("audioinput devices (after tests): " + inputsRescan.length);
+
+          if (inputs.length === 0) {
+            lines.push("");
+            lines.push("---");
+            lines.push("What this means");
+            lines.push("Chrome reports zero audio inputs. The web page cannot fix that: there is nothing to open.");
+            lines.push("");
+            lines.push("What usually fixes it (Linux)");
+            lines.push("• If Firefox lists microphones on this same machine, Chrome’s build or sandbox is cut off from PipeWire/Pulse. Prefer the Google .deb/.rpm package, or distro Chromium, instead of Snap/Flatpak unless portal mic access is granted.");
+            lines.push("• Flatpak Chrome: allow microphone in Flatseal / system privacy, and ensure PipeWire/Pulse sockets are exposed to the sandbox (varies by runtime).");
+            lines.push("• Confirm the OS actually has an input source (Settings → Sound → Input, or pactl get-default-source / pw-cli, depending on your stack).");
+            lines.push("• After driver or kernel audio stack changes, restart PipeWire or reboot.");
+          }
+
+          diagEl.textContent = lines.join("\n");
+        }
+
+        function lerp(a, b, t) {
+          return a + (b - a) * t;
+        }
+
+        function rmsFromTimeDomain(arr) {
+          let sum = 0;
+          for (let i = 0; i < arr.length; i++) {
+            const v = (arr[i] - 128) / 128;
+            sum += v * v;
+          }
+          return Math.sqrt(sum / arr.length);
+        }
+
+        function peakFromTimeDomain(arr) {
+          let peak = 0;
+          for (let i = 0; i < arr.length; i++) {
+            const v = Math.abs((arr[i] - 128) / 128);
+            if (v > peak) peak = v;
+          }
+          return peak;
+        }
+
+        function bandEnergy(freqArr, i0, i1) {
+          let max = 1e-6;
+          let acc = 0;
+          for (let i = i0; i <= i1; i++) {
+            const v = freqArr[i];
+            acc += v;
+            if (v > max) max = v;
+          }
+          const n = i1 - i0 + 1;
+          return acc / (n * 255);
+        }
+
+        function spectralCentroidNorm(freqArr) {
+          let wSum = 0;
+          let eSum = 0;
+          for (let i = 0; i < freqArr.length; i++) {
+            const e = freqArr[i] / 255;
+            eSum += e;
+            wSum += i * e;
+          }
+          if (eSum <= 1e-9 || freqArr.length <= 1) return 0;
+          return (wSum / eSum) / (freqArr.length - 1);
+        }
+
+        function spectralFluxNorm(curr, prev) {
+          if (!prev || prev.length !== curr.length) return 0;
+          let sum = 0;
+          for (let i = 0; i < curr.length; i++) {
+            const d = curr[i] - prev[i];
+            if (d > 0) sum += d;
+          }
+          return sum / (curr.length * 255);
+        }
+
+        /**
+         * Named animation styles. Each has tick(state) and reset(state).
+         * state: { smoothRms, smoothPeak, smoothBass, smoothCentroid, smoothFlux, opacityMetric, opacityIntensity, animTarget, fullSvgTarget, fullTextPaths, nowMs } (metric + intensity drive Question Mark and Ghost Glow)
+         */
+        const ANIMATION_STYLES = {
+          questionMark: {
+            name: "Question Mark",
+            tick: function (state) {
+              if (!state.animTarget) return;
+              if (state.fullSvgTarget) {
+                state.fullSvgTarget.style.filter = "";
+              }
+              for (let i = 0; i < state.fullTextPaths.length; i++) {
+                state.fullTextPaths[i].style.setProperty("fill", "#fff", "important");
+              }
+              const a = drivenAnimationLevel01(state);
+              state.animTarget.setAttribute("opacity", a.toFixed(3));
+            },
+            reset: function (state) {
+              if (!state.animTarget) return;
+              if (state.fullSvgTarget) {
+                state.fullSvgTarget.style.filter = "";
+              }
+              for (let i = 0; i < state.fullTextPaths.length; i++) {
+                state.fullTextPaths[i].style.setProperty("fill", "#fff", "important");
+              }
+              state.animTarget.removeAttribute("transform");
+              state.animTarget.setAttribute("opacity", "1");
+            },
+          },
+          dropShadow: {
+            name: "Ghost Glow",
+            tick: function (state) {
+              if (!state.fullSvgTarget) return;
+              const intensity = drivenAnimationLevel01(state);
+              if (!(intensity > 0)) {
+                state.fullSvgTarget.style.filter = "";
+                state.fullSvgTarget.style.transform = "";
+                state.fullSvgTarget.style.opacity = "1";
+                state.fullSvgTarget.style.transformOrigin = "";
+                for (let i = 0; i < state.fullTextPaths.length; i++) {
+                  const p = state.fullTextPaths[i];
+                  p.style.setProperty("fill", "#000", "important");
+                  p.removeAttribute("transform");
+                  p.setAttribute("opacity", "1");
+                }
+                return;
+              }
+              const blurNear = 5 + intensity * 22;
+              const blurFar = 10 + intensity * 38;
+              const bn = Math.min(1, Math.max(0, 0.08 + intensity * 0.72));
+              const bf = Math.min(1, Math.max(0, 0.03 + intensity * 0.48));
+              const alphaNear = Math.min(1, Math.max(0, bn * 5));
+              const alphaFar = Math.min(1, Math.max(0, bf * 5));
+
+              for (let i = 0; i < state.fullTextPaths.length; i++) {
+                const p = state.fullTextPaths[i];
+                p.style.setProperty("fill", "#000", "important");
+                p.removeAttribute("transform");
+                p.setAttribute("opacity", "1");
+              }
+
+              state.fullSvgTarget.style.transform = "";
+              state.fullSvgTarget.style.opacity = "1";
+              state.fullSvgTarget.style.transformOrigin = "50% 50%";
+              state.fullSvgTarget.style.filter =
+                "drop-shadow(0 0 " +
+                blurNear.toFixed(1) +
+                "px rgba(255,255,255," +
+                alphaNear.toFixed(3) +
+                ")) drop-shadow(0 0 " +
+                blurFar.toFixed(1) +
+                "px rgba(255,255,255," +
+                alphaFar.toFixed(3) +
+                "))";
+            },
+            reset: function (state) {
+              for (let i = 0; i < state.fullTextPaths.length; i++) {
+                const p = state.fullTextPaths[i];
+                p.style.setProperty("fill", "#fff", "important");
+                p.removeAttribute("transform");
+                p.setAttribute("opacity", "1");
+              }
+              if (state.fullSvgTarget) {
+                state.fullSvgTarget.style.filter = "";
+                state.fullSvgTarget.style.transform = "";
+                state.fullSvgTarget.style.opacity = "1";
+                state.fullSvgTarget.style.transformOrigin = "";
+              }
+            },
+          },
+        };
+
+        function loadArtSvg() {
+          return fetch("sybw.svg")
+            .then(function (r) {
+              if (!r.ok) throw new Error("HTTP " + r.status);
+              return r.text();
+            })
+            .then(function (txt) {
+              artStage.innerHTML = txt.replace(/<\?xml[^?]*\?>\s*/i, "").trim();
+              animTarget = document.getElementById("questionMark");
+              fullSvgTarget = artStage.querySelector("svg");
+              fullTextPaths = Array.prototype.slice.call(artStage.querySelectorAll("svg path"));
+              if (!animTarget) {
+                setStatus("Loaded sybw.svg but could not find #questionMark.");
+              } else {
+                animTarget.setAttribute("opacity", "1");
+              }
+            })
+            .catch(function (e) {
+              console.error(e);
+              setStatus(
+                "Could not load sybw.svg — serve this folder over HTTP (e.g. python3 -m http.server) so the SVG loads. " +
+                  (e && e.message ? e.message : String(e))
+              );
+            });
+        }
+
+        function smoothedValueForOpacityMetric() {
+          switch (opacityMetric) {
+            case "peak":
+              return smoothPeak;
+            case "bass":
+              return smoothBass;
+            case "centroid":
+              return smoothCentroid;
+            case "flux":
+              return smoothFlux;
+            default:
+              return smoothRms;
+          }
+        }
+
+        /** 0–1 drive from selected metric + intensity (Question Mark opacity, Ghost Glow strength). */
+        function drivenAnimationLevel01(state) {
+          var v01 = state.smoothRms;
+          switch (state.opacityMetric) {
+            case "peak":
+              v01 = state.smoothPeak;
+              break;
+            case "bass":
+              v01 = state.smoothBass;
+              break;
+            case "centroid":
+              v01 = state.smoothCentroid;
+              break;
+            case "flux":
+              v01 = state.smoothFlux;
+              break;
+            default:
+              v01 = state.smoothRms;
+          }
+          const level = Math.min(1, Math.max(0, v01)) * 100;
+          const base = Math.min(1, Math.max(0, (level - 1) / 99));
+          const aRaw = Math.min(1, Math.max(0, base * 5));
+          return Math.min(1, Math.max(0, aRaw * state.opacityIntensity));
+        }
+
+        function tick() {
+          if (!analyser || !freqData || !timeData) return;
+
+          analyser.getByteFrequencyData(freqData);
+          analyser.getByteTimeDomainData(timeData);
+
+          const rms = rmsFromTimeDomain(timeData);
+          const peak = peakFromTimeDomain(timeData);
+          const bass = bandEnergy(freqData, 0, Math.min(8, freqData.length - 1));
+          const centroid = spectralCentroidNorm(freqData);
+          const flux = spectralFluxNorm(freqData, prevFreqData);
+
+          if (!prevFreqData || prevFreqData.length !== freqData.length) {
+            prevFreqData = new Uint8Array(freqData.length);
+          }
+          prevFreqData.set(freqData);
+
+          smoothRms = lerp(smoothRms, rms, 0.22);
+          smoothBass = lerp(smoothBass, bass, 0.18);
+          smoothPeak = lerp(smoothPeak, peak, 0.25);
+          smoothCentroid = lerp(smoothCentroid, centroid, 0.2);
+          smoothFlux = lerp(smoothFlux, flux, 0.2);
+
+          var style = ANIMATION_STYLES[activeAnimationStyle];
+          if (style && style.tick) {
+            style.tick.call(style, {
+              smoothRms: smoothRms,
+              smoothPeak: smoothPeak,
+              smoothBass: smoothBass,
+              smoothCentroid: smoothCentroid,
+              smoothFlux: smoothFlux,
+              opacityMetric: opacityMetric,
+              opacityIntensity: opacityIntensity,
+              animTarget: animTarget,
+              fullSvgTarget: fullSvgTarget,
+              fullTextPaths: fullTextPaths,
+              nowMs: performance.now(),
+            });
+          }
+
+          if (
+            (activeAnimationStyle === "questionMark" || activeAnimationStyle === "dropShadow") &&
+            opacityDriverLive
+          ) {
+            var vDr = smoothedValueForOpacityMetric();
+            opacityDriverLive.textContent = String(Math.round(Math.min(1, Math.max(0, vDr)) * 100));
+          }
+          if (activeAnimationStyle === "questionMark" && animTarget && opacityAppliedLive) {
+            var appliedAttr = animTarget.getAttribute("opacity");
+            if (appliedAttr !== null && appliedAttr !== "") {
+              opacityAppliedLive.textContent = Math.round(Number(appliedAttr) * 100) + "%";
+            } else {
+              opacityAppliedLive.textContent = "—";
+            }
+          } else if (activeAnimationStyle === "dropShadow" && opacityAppliedLive) {
+            opacityAppliedLive.textContent =
+              Math.round(
+                drivenAnimationLevel01({
+                  smoothRms: smoothRms,
+                  smoothPeak: smoothPeak,
+                  smoothBass: smoothBass,
+                  smoothCentroid: smoothCentroid,
+                  smoothFlux: smoothFlux,
+                  opacityMetric: opacityMetric,
+                  opacityIntensity: opacityIntensity,
+                }) * 100
+              ) + "%";
+          }
+
+          raf = requestAnimationFrame(tick);
+        }
+
+        async function resumeSharedAudioContext() {
+          if (!audioContext || audioContext.state === "closed") {
+            audioContext = new AudioContextCtor();
+          }
+          if (audioContext.state === "suspended") {
+            await audioContext.resume();
+          }
+        }
+
+        async function ensureMp3Decoded() {
+          if (mp3DecodedBuffer) return;
+          await resumeSharedAudioContext();
+          if (!mp3DecodePromise) {
+            mp3DecodePromise = (async function () {
+              const res = await fetch("guess.mp3");
+              if (!res.ok) {
+                throw new Error("guess.mp3 HTTP " + res.status);
+              }
+              const raw = await res.arrayBuffer();
+              mp3DecodedBuffer = await audioContext.decodeAudioData(raw.slice(0));
+            })();
+          }
+          try {
+            await mp3DecodePromise;
+          } catch (e) {
+            mp3DecodePromise = null;
+            throw e;
+          }
+        }
+
+        function setupAnalyserFromNode(sourceNode, alsoOutputAudio) {
+          analyser = audioContext.createAnalyser();
+          analyser.fftSize = 512;
+          analyser.smoothingTimeConstant = 0.65;
+          sourceNode.connect(analyser);
+          if (alsoOutputAudio) {
+            analyser.connect(audioContext.destination);
+          }
+
+          freqData = new Uint8Array(analyser.frequencyBinCount);
+          timeData = new Uint8Array(analyser.fftSize);
+        }
+
+        async function start() {
+          if (!AudioContextCtor) {
+            alert("Web Audio API is not available in this browser.");
+            return;
+          }
+
+          if (activeAudioSource !== "none") {
+            stop();
+          }
+          activeAudioSource = "starting-mic";
+
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            setStatus("getUserMedia is not available (use HTTPS or localhost, and a current browser).");
+            activeAudioSource = "none";
+            return;
+          }
+
+          setStatus("");
+          try {
+            stream = await openMicrophoneStream();
+          } catch (e) {
+            console.error(e);
+            setStatus(micErrorMessage(e));
+            activeAudioSource = "none";
+            return;
+          }
+
+          diagEl.textContent = "";
+          diagEl.hidden = true;
+
+          const track = stream.getAudioTracks()[0];
+          if (track && track.getSettings) {
+            const usedId = track.getSettings().deviceId;
+            await refreshMicList();
+            if (usedId) {
+              micSelect.value = usedId;
+            }
+          }
+
+          try {
+            await resumeSharedAudioContext();
+
+            micSourceNode = audioContext.createMediaStreamSource(stream);
+            setupAnalyserFromNode(micSourceNode, false);
+          } catch (e) {
+            console.error(e);
+            setStatus("Could not start audio context: " + (e && e.message ? e.message : String(e)));
+            if (micSourceNode) {
+              try {
+                micSourceNode.disconnect();
+              } catch (err) {}
+              micSourceNode = null;
+            }
+            if (analyser) {
+              try {
+                analyser.disconnect();
+              } catch (err) {}
+              analyser = null;
+            }
+            if (stream) {
+              stream.getTracks().forEach(function (t) {
+                t.stop();
+              });
+              stream = null;
+            }
+            activeAudioSource = "none";
+            return;
+          }
+
+          activeAudioSource = "mic";
+          btnStop.disabled = false;
+          updateInputButtonsUI();
+
+          cancelAnimationFrame(raf);
+          tick();
+        }
+
+        async function startMp3() {
+          if (!AudioContextCtor) {
+            alert("Web Audio API is not available in this browser.");
+            return;
+          }
+
+          if (activeAudioSource !== "none") {
+            stop();
+          }
+          activeAudioSource = "starting-mp3";
+
+          setStatus("");
+          diagEl.textContent = "";
+          diagEl.hidden = true;
+
+          try {
+            await ensureMp3Decoded();
+            await resumeSharedAudioContext();
+
+            if (mp3BufferSource) {
+              try {
+                mp3BufferSource.stop(0);
+              } catch (e) {}
+              try {
+                mp3BufferSource.disconnect();
+              } catch (e) {}
+              mp3BufferSource = null;
+            }
+
+            mp3BufferSource = audioContext.createBufferSource();
+            mp3BufferSource.buffer = mp3DecodedBuffer;
+            mp3BufferSource.loop = true;
+            setupAnalyserFromNode(mp3BufferSource, true);
+            mp3BufferSource.start(0);
+          } catch (e) {
+            console.error(e);
+            setStatus("Could not play guess.mp3: " + (e && e.message ? e.message : String(e)));
+            stop();
+            return;
+          }
+
+          activeAudioSource = "mp3";
+          btnStop.disabled = false;
+          updateInputButtonsUI();
+
+          cancelAnimationFrame(raf);
+          tick();
+        }
+
+        function stop() {
+          cancelAnimationFrame(raf);
+          raf = 0;
+
+          if (stream) {
+            stream.getTracks().forEach(function (t) {
+              t.stop();
+            });
+            stream = null;
+          }
+
+          if (mp3BufferSource) {
+            try {
+              mp3BufferSource.stop(0);
+            } catch (e) {}
+            try {
+              mp3BufferSource.disconnect();
+            } catch (e) {}
+            mp3BufferSource = null;
+          }
+
+          if (micSourceNode) {
+            try {
+              micSourceNode.disconnect();
+            } catch (e) {}
+            micSourceNode = null;
+          }
+
+          if (analyser) {
+            try {
+              analyser.disconnect();
+            } catch (e) {}
+            analyser = null;
+          }
+
+          if (audioContext && audioContext.state !== "closed") {
+            audioContext.suspend().catch(function () {});
+          }
+
+          freqData = null;
+          timeData = null;
+          activeAudioSource = "none";
+
+          smoothRms = 0;
+          smoothBass = 0;
+          smoothPeak = 0;
+          smoothCentroid = 0;
+          smoothFlux = 0;
+          prevFreqData = null;
+          var resetStyle = ANIMATION_STYLES[activeAnimationStyle];
+          if (resetStyle && resetStyle.reset) {
+            resetStyle.reset.call(resetStyle, {
+              smoothRms: 0,
+              smoothBass: 0,
+              animTarget: animTarget,
+              fullSvgTarget: fullSvgTarget,
+              fullTextPaths: fullTextPaths,
+              nowMs: performance.now(),
+            });
+          }
+          if (opacityAppliedLive) opacityAppliedLive.textContent = "—";
+          if (opacityDriverLive) opacityDriverLive.textContent = "—";
+
+          btnStop.disabled = true;
+          setStatus("");
+          updateInputButtonsUI();
+        }
+
+        btnStart.addEventListener("click", function () {
+          if (audioInputActionLock) return;
+          inputMode = "mic";
+          updateInputButtonsUI();
+          if (activeAudioSource === "mic") return;
+          audioInputActionLock = true;
+          Promise.resolve()
+            .then(function () {
+              if (activeAudioSource !== "none") stop();
+              return start();
+            })
+            .catch(function (e) {
+              console.error(e);
+            })
+            .finally(function () {
+              audioInputActionLock = false;
+            });
+        });
+
+        btnUseMp3.addEventListener("click", function () {
+          if (audioInputActionLock) return;
+          inputMode = "mp3";
+          updateInputButtonsUI();
+          if (activeAudioSource === "mp3") return;
+          audioInputActionLock = true;
+          Promise.resolve()
+            .then(function () {
+              if (activeAudioSource !== "none") stop();
+              return startMp3();
+            })
+            .catch(function (e) {
+              console.error(e);
+            })
+            .finally(function () {
+              audioInputActionLock = false;
+            });
+        });
+
+        btnStop.addEventListener("click", function () {
+          stop();
+        });
+
+        btnRefreshMics.addEventListener("click", function () {
+          refreshMicList();
+        });
+
+        btnPinPanel.addEventListener("click", function () {
+          isDetailPinned = !isDetailPinned;
+          btnPinPanel.setAttribute("aria-pressed", isDetailPinned ? "true" : "false");
+          btnPinPanel.textContent = isDetailPinned ? "Unpin panel" : "Pin panel";
+          document.body.classList.toggle("pinned-detail", isDetailPinned);
+          if (isDetailPinned) {
+            document.body.classList.add("show-detail");
+          }
+        });
+
+        btnScaleUp.addEventListener("click", function () {
+          stageScale = Math.min(STAGE_SCALE_MAX, stageScale + STAGE_SCALE_STEP);
+          applyStageTransform();
+        });
+        btnScaleDown.addEventListener("click", function () {
+          stageScale = Math.max(STAGE_SCALE_MIN, stageScale - STAGE_SCALE_STEP);
+          applyStageTransform();
+        });
+        btnMoveUp.addEventListener("click", function () {
+          stageOffsetY -= STAGE_MOVE_STEP;
+          applyStageTransform();
+        });
+        btnMoveDown.addEventListener("click", function () {
+          stageOffsetY += STAGE_MOVE_STEP;
+          applyStageTransform();
+        });
+        btnMoveLeft.addEventListener("click", function () {
+          stageOffsetX -= STAGE_MOVE_STEP;
+          applyStageTransform();
+        });
+        btnMoveRight.addEventListener("click", function () {
+          stageOffsetX += STAGE_MOVE_STEP;
+          applyStageTransform();
+        });
+        btnLayoutReset.addEventListener("click", function () {
+          stageOffsetX = 0;
+          stageOffsetY = 0;
+          stageScale = 1;
+          applyStageTransform();
+        });
+
+        animationStyleSelect.addEventListener("change", function () {
+          var nextStyle = animationStyleSelect.value;
+          if (!ANIMATION_STYLES[nextStyle]) return;
+          var prevStyle = ANIMATION_STYLES[activeAnimationStyle];
+          if (prevStyle && prevStyle.reset) {
+            prevStyle.reset.call(prevStyle, {
+              smoothRms: smoothRms,
+              smoothBass: smoothBass,
+              animTarget: animTarget,
+              fullSvgTarget: fullSvgTarget,
+              fullTextPaths: fullTextPaths,
+              nowMs: performance.now(),
+            });
+          }
+          activeAnimationStyle = nextStyle;
+        });
+
+        opacityMetricSelect.addEventListener("change", function () {
+          opacityMetric = opacityMetricSelect.value;
+        });
+
+        opacityIntensitySlider.addEventListener("input", function () {
+          opacityIntensity = Math.min(2, Math.max(0, Number(opacityIntensitySlider.value) / 100));
+          opacityIntensityValue.textContent = Math.round(Number(opacityIntensitySlider.value)) + "%";
+        });
+
+        btnDiagnose.addEventListener("click", function () {
+          btnDiagnose.disabled = true;
+          diagnoseMics()
+            .catch(function (e) {
+              console.error(e);
+              diagEl.hidden = false;
+              diagEl.textContent = "Diagnose crashed: " + (e && e.message ? e.message : String(e));
+            })
+            .finally(function () {
+              btnDiagnose.disabled = false;
+            });
+        });
+
+        if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
+          navigator.mediaDevices.addEventListener("devicechange", function () {
+            refreshMicList();
+          });
+        }
+
+        btnStart.disabled = true;
+        btnUseMp3.disabled = true;
+        updateInputButtonsUI();
+        Promise.resolve()
+          .then(function () {
+            return loadArtSvg();
+          })
+          .catch(function (e) {
+            console.error(e);
+          })
+          .finally(function () {
+            btnStart.disabled = false;
+            btnUseMp3.disabled = false;
+            return refreshMicList();
+          })
+          .then(function () {
+            if (inputMode !== "mic" || activeAudioSource !== "none") return;
+            return start();
+          })
+          .catch(function (e) {
+            console.error(e);
+          });
+
+        btnPinPanel.setAttribute("aria-pressed", "true");
+        btnPinPanel.textContent = "Unpin panel";
+        document.body.classList.add("pinned-detail", "show-detail");
+
+        applyStageTransform();
+
+        window.addEventListener("mousemove", function (e) {
+          if (isDetailPinned) {
+            document.body.classList.add("show-detail");
+            return;
+          }
+          const threshold = 56;
+          const nearBottom = e.clientY >= window.innerHeight - threshold;
+          if (nearBottom || (detailPanel && detailPanel.matches(":hover"))) {
+            document.body.classList.add("show-detail");
+          } else {
+            document.body.classList.remove("show-detail");
+          }
+        });
+
+        window.addEventListener("beforeunload", function () {
+          stop();
+          if (audioContext && audioContext.state !== "closed") {
+            audioContext.close().catch(function () {});
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>
